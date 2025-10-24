@@ -1,0 +1,74 @@
+# Versión de la sintaxis de Docker Compose
+version: '3.8'
+
+# Definición de los 3 servicios (contenedores)
+services:
+
+  # --- 1. Base de Datos (MySQL) ---
+  db-mysql-angel: # Requisito: Nombre de servicio con tu nombre
+    image: mysql:8.0
+    container_name: db-mysql-angel
+    ports:
+      # Expone el puerto 3306 de la EC2 al 3306 del contenedor
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: contrasenasegura # ¡Cámbialo!
+      MYSQL_DATABASE: angelruiz_db # Requisito: Nombre de BD con tu nombre
+      MYSQL_USER: angel_ruiz
+      MYSQL_PASSWORD: angel_arreola # ¡Cámbialo!
+    volumes:
+      # Requisito: Volumen nombrado para persistencia
+      - db_data_mysql:/var/lib/mysql
+    networks:
+      - red-angel # Conecta a nuestra red interna
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- 2. Backend (Spring Boot) ---
+  ruiz-backend: # Requisito: Nombre de servicio con tu apellido
+    # Construye la imagen desde el Dockerfile en la carpeta 'backend-api'
+    build: ./backend-api
+    container_name: ruiz-backend
+    ports:
+      # Expone el puerto 8000 de la EC2 al 8000 del contenedor
+      - "8000:8000"
+    environment:
+      # Variables que Spring (application.properties) necesita
+      DB_HOST: db-mysql-angel # Se comunica por el nombre del servicio
+      DB_PORT: 3306
+      DB_NAME: angelruiz_db
+      DB_USER: angel_ruiz
+      DB_PASS: angel_arreola 
+    depends_on:
+      
+      db-mysql-angel:
+        condition: service_healthy
+    networks:
+      - red-angel
+
+  # --- 3. Frontend (Angular) ---
+  angel-frontend: # Requisito: Nombre de servicio con tu nombre
+    # Construye la imagen desde el Dockerfile en la carpeta 'frontend-Angel_Ruiz'
+    build: ./frontend-Angel_Ruiz
+    container_name: angel-frontend
+    ports:
+      # Expone el puerto 3000 de la EC2 al 3000 del contenedor
+      - "3000:3000"
+    depends_on:
+      # Requisito: No inicies hasta que el backend esté listo
+      - ruiz-backend
+    networks:
+      - red-angel
+
+# --- Definición de Volúmenes ---
+volumes:
+  db_data_mysql: # Requisito: Volumen nombrado explícitamente
+    driver: local
+
+# --- Definición de Redes ---
+networks:
+  red-angel: # Requisito: Red interna para comunicación por nombre
+    driver: bridge

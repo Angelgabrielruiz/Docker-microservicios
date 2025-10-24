@@ -1,0 +1,68 @@
+<div class="container">
+
+  <h2>
+    <ng-container *ngIf="libroSeleccionadoId(); else elseBlock">
+      <span>Editando libro {{ libroSeleccionadoId() }}</span>
+    </ng-container>
+    <ng-template #elseBlock>
+      <span>Registrar Nuevo Libro</span>
+    </ng-template>
+  </h2>
+
+  <form [formGroup]="libroForm" (ngSubmit)="guardarLibro()" class="libro-form">
+
+    <div class="form-group">
+      <label for="titulo">Título:</label>
+      <input id="titulo" type="text" formControlName="titulo">
+      <small *ngIf="libroForm.get('titulo')?.invalid && libroForm.get('titulo')?.touched" class="error">
+        El título es requerido.
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="autor">Autor:</label>
+      <input id="autor" type="text" formControlName="autor">
+      <small *ngIf="libroForm.get('autor')?.invalid && libroForm.get('autor')?.touched" class="error">
+        El autor es requerido.
+      </small>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" [disabled]="libroForm.invalid">Guardar</button>
+      <button *ngIf="libroSeleccionadoId()" type="button" (click)="resetFormulario()">Cancelar Edición</button>
+    </div>
+  </form>
+
+  <hr>
+
+  <h2>Libros</h2>
+
+  <ng-container *ngIf="libros().length > 0; else noLibros">
+    <table class="libros-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Título</th>
+          <th>Autor</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let libro of libros()">
+          <td>{{ libro.id }}</td>
+          <td>{{ libro.titulo }}</td>
+          <td>{{ libro.autor }}</td>
+          <td class="acciones">
+            <button (click)="seleccionarLibro(libro)" class="edit">Editar</button>
+            <button (click)="eliminarLibro(libro.id!)" class="delete">Eliminar</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-container>
+  
+  <ng-template #noLibros>
+    <p>No hay libros registrados.</p>
+  </ng-template>
+
+</div>
